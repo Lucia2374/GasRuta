@@ -7,6 +7,8 @@ import { totalesDelDia } from "@/database/ventas";
 import { useSesion } from "@/hooks/use-sesion";
 import { formatoPesos } from "@/utils/formato";
 import { cerrarSesion } from "@/utils/sesion";
+import { Ionicons } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
@@ -14,7 +16,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 type Accceso = {
   texto: string;
-  icono: string;
+  icono: ComponentProps<typeof Ionicons>["name"];
   onPress: () => void;
 };
 
@@ -62,13 +64,13 @@ const Inicio = () => {
   const esTitular = sesion.rol === "TITULAR";
 
   const accesos: Accceso[] = [
-    { texto: "Clientes", icono: "👥", onPress: () => router.push("/clientes/index") },
-    { texto: "Préstamos", icono: "🧰", onPress: () => router.push("/prestamos/index") },
-    { texto: "Resumen del día", icono: "📊", onPress: () => router.push("/resumen") },
-    { texto: "Precios", icono: "🏷️", onPress: () => router.push("/precios") },
+    { texto: "Clientes", icono: "people-outline", onPress: () => router.push("/clientes") },
+    { texto: "Préstamos", icono: "cube-outline", onPress: () => router.push("/prestamos") },
+    { texto: "Resumen del día", icono: "bar-chart-outline", onPress: () => router.push("/resumen") },
+    { texto: "Precios", icono: "pricetag-outline", onPress: () => router.push("/precios") },
   ];
   if (esTitular) {
-    accesos.push({ texto: "Usuarios", icono: "⚙️", onPress: () => router.push("/usuarios") });
+    accesos.push({ texto: "Usuarios", icono: "settings-outline", onPress: () => router.push("/usuarios") });
   }
 
   return (
@@ -96,7 +98,7 @@ const Inicio = () => {
           </Text>
         </Tarjeta>
 
-        <Boton texto="🛒 Nueva venta" onPress={() => router.push("/ventas/nueva")} />
+        <Boton texto="Nueva venta" onPress={() => router.push("/ventas/nueva")} />
 
         <View style={style.cuadricula}>
           {accesos.map((acceso) => (
@@ -105,7 +107,9 @@ const Inicio = () => {
               style={style.tarjetaAcceso}
               onPress={acceso.onPress}
             >
-              <Text style={style.iconoAcceso}>{acceso.icono}</Text>
+              <View style={style.circuloIconoAcceso}>
+                <Ionicons name={acceso.icono} size={24} color={colores.primario} />
+              </View>
               <Text style={style.textoAcceso}>{acceso.texto}</Text>
             </Pressable>
           ))}
@@ -194,7 +198,7 @@ const style = StyleSheet.create({
   totalDia: {
     fontSize: 34,
     fontWeight: "bold",
-    color: colores.primario,
+    color: colores.acento,
   },
   subtextoDia: {
     fontSize: 13,
@@ -207,24 +211,30 @@ const style = StyleSheet.create({
   },
   tarjetaAcceso: {
     width: "47%",
-    backgroundColor: colores.vidrio,
+    alignItems: "center",
+    backgroundColor: colores.superficie,
     borderWidth: 1,
-    borderColor: colores.vidrioBorde,
+    borderColor: colores.borde,
     borderRadius: 22,
     paddingVertical: 20,
     paddingHorizontal: 14,
     gap: 10,
-    shadowColor: "#000000",
+    shadowColor: "#0F2747",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
     elevation: 2,
   },
-  iconoAcceso: {
-    fontSize: 30,
+  circuloIconoAcceso: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colores.acentoSuave,
+    justifyContent: "center",
+    alignItems: "center",
   },
   textoAcceso: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "600",
     color: colores.texto,
   },

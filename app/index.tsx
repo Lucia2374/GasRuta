@@ -1,18 +1,188 @@
-import Boton from "@/components/boton";
-import Campo from "@/components/campo";
-import FondoDegradado from "@/components/fondo-degradado";
-import Tarjeta from "@/components/tarjeta";
 import { colores } from "@/constants/colores";
+import type { Rol } from "@/database/db";
 import { contarUsuarios, crearUsuario, validarCredenciales } from "@/database/usuarios";
+import { avisar } from "@/utils/alerta";
 import { guardarSesion, leerSesion } from "@/utils/sesion";
+import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { StatusBar } from "expo-status-bar";
+import type { ComponentProps, ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type KeyboardTypeOptions,
+} from "react-native";
 
 // Estados posibles de esta pantalla: mientras se revisa si ya hay sesion o
 // cuentas creadas, al crear la primera cuenta (titular) y al iniciar sesion.
 type Modo = "cargando" | "crear_titular" | "iniciar_sesion";
+
+// Fondo a pantalla completa de esta pantalla. Hasta que exista la foto
+// assets/images/fondo-login.jpg, se usa un degradado azul profundo en su
+// lugar; el dia que la foto este lista, este degradado se puede cambiar por
+// un ImageBackground con la misma capa oscura encima.
+const FondoLogin = ({ children }: { children: ReactNode }) => (
+  <LinearGradient
+    colors={[colores.primarioSuave, colores.primario, colores.primarioOscuro]}
+    start={{ x: 0, y: 0 }}
+    end={{ x: 1, y: 1 }}
+    style={style.fondo}
+  >
+    <StatusBar style="light" />
+    {children}
+  </LinearGradient>
+);
+
+type PropsCampoVidrio = {
+  valor: string;
+  onCambiar: (texto: string) => void;
+  marcadorDePosicion: string;
+  icono: ComponentProps<typeof Ionicons>["name"];
+  esContrasena?: boolean;
+  teclado?: KeyboardTypeOptions;
+  capitalizar?: "none" | "words" | "sentences";
+  marcarError?: boolean;
+};
+
+// Campo de texto "de vidrio" propio de esta pantalla: fondo transparente,
+// borde blanco suave y un icono de linea a la derecha. No es el componente
+// compartido Campo (ese se queda igual para no afectar otras pantallas).
+const CampoVidrio = ({
+  valor,
+  onCambiar,
+  marcadorDePosicion,
+  icono,
+  esContrasena = false,
+  teclado = "default",
+  capitalizar = "none",
+  marcarError = false,
+}: PropsCampoVidrio) => (
+  <View style={[style.campo, marcarError && style.campoError]}>
+    <TextInput
+      style={style.campoInput}
+      value={valor}
+      onChangeText={onCambiar}
+      placeholder={marcadorDePosicion}
+      placeholderTextColor="rgba(255,255,255,0.6)"
+      secureTextEntry={esContrasena}
+      keyboardType={teclado}
+      autoCapitalize={capitalizar}
+    />
+    <Ionicons name={icono} size={20} color="rgba(255,255,255,0.75)" />
+  </View>
+);
+
+// Boton principal de esta pantalla: degradado naranja, esquinas de 16 y un
+// indicador de carga en vez de texto mientras se procesa.
+const BotonVidrio = ({
+  texto,
+  onPress,
+  cargando,
+  deshabilitado,
+}: {
+  texto: string;
+  onPress: () => void;
+  cargando: boolean;
+  deshabilitado: boolean;
+}) => (
+  <Pressable
+    onPress={onPress}
+    disabled={deshabilitado}
+    style={({ pressed }) => [style.boton, (deshabilitado || pressed) && style.botonPresionado]}
+  >
+    <LinearGradient
+      colors={["#FB923C", "#EA580C"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={style.botonDegradado}
+    >
+      {cargando ? (
+        <ActivityIndicator color={colores.blanco} />
+      ) : (
+        <Text style={style.botonTexto}>{texto}</Text>
+      )}
+    </LinearGradient>
+  </Pressable>
+);
+
+const MensajeError = ({ texto }: { texto: string }) => (
+  <View style={style.cajaError}>
+    <Ionicons name="alert-circle" size={18} color={colores.blanco} />
+    <Text style={style.cajaErrorTexto}>{texto}</Text>
+  </View>
+);
+
+// Un panel de inicio de sesion para un rol especifico (titular o asistente),
+// con sus propios campos de usuario/contraseña, para que cada persona use
+// siempre la misma tarjeta y no se confunda con la del otro rol.
+type PropsPanelLogin = {
+  etiqueta: string;
+  icono: ComponentProps<typeof Ionicons>["name"];
+  usuario: string;
+  onCambiarUsuario: (texto: string) => void;
+  contrasena: string;
+  onCambiarContrasena: (texto: string) => void;
+  error: string;
+  cargando: boolean;
+  onIngresar: () => void;
+};
+
+const PanelLogin = ({
+  etiqueta,
+  icono,
+  usuario,
+  onCambiarUsuario,
+  contrasena,
+  onCambiarContrasena,
+  error,
+  cargando,
+  onIngresar,
+}: PropsPanelLogin) => (
+  <View style={style.tarjetaContenedor}>
+    <BlurView intensity={40} tint="dark" style={style.tarjeta}>
+      <View style={style.tarjetaContenido}>
+        <View style={style.etiquetaPanelFila}>
+          <Ionicons name={icono} size={18} color={colores.acento} />
+          <Text style={style.etiquetaPanel}>{etiqueta}</Text>
+        </View>
+
+        <CampoVidrio
+          valor={usuario}
+          onCambiar={onCambiarUsuario}
+          marcadorDePosicion="Usuario"
+          icono="person-outline"
+        />
+        <CampoVidrio
+          valor={contrasena}
+          onCambiar={onCambiarContrasena}
+          marcadorDePosicion="Contraseña"
+          icono="lock-closed-outline"
+          esContrasena
+        />
+
+        {error.length > 0 && <MensajeError texto={error} />}
+
+        <BotonVidrio
+          texto={`Ingresar como ${etiqueta.toLowerCase()}`}
+          onPress={onIngresar}
+          cargando={cargando}
+          deshabilitado={cargando}
+        />
+      </View>
+    </BlurView>
+  </View>
+);
 
 // Pantalla de entrada de la app. Es la unica pantalla sin proteger por sesion,
 // porque es ella la que crea o revisa la sesion.
@@ -20,11 +190,17 @@ const Index = () => {
   const db = useSQLiteContext();
   const [modo, setModo] = useState<Modo>("cargando");
 
-  // Campos del formulario de inicio de sesion.
-  const [usuarioLogin, setUsuarioLogin] = useState("");
-  const [contrasenaLogin, setContrasenaLogin] = useState("");
-  const [errorLogin, setErrorLogin] = useState("");
-  const [enviandoLogin, setEnviandoLogin] = useState(false);
+  // Panel de inicio de sesion del titular.
+  const [usuarioTitular, setUsuarioTitular] = useState("");
+  const [contrasenaTitular, setContrasenaTitular] = useState("");
+  const [errorLoginTitular, setErrorLoginTitular] = useState("");
+  const [enviandoLoginTitular, setEnviandoLoginTitular] = useState(false);
+
+  // Panel de inicio de sesion del asistente.
+  const [usuarioAsistente, setUsuarioAsistente] = useState("");
+  const [contrasenaAsistente, setContrasenaAsistente] = useState("");
+  const [errorLoginAsistente, setErrorLoginAsistente] = useState("");
+  const [enviandoLoginAsistente, setEnviandoLoginAsistente] = useState(false);
 
   // Campos del formulario de creacion del titular.
   const [nombre, setNombre] = useState("");
@@ -59,7 +235,7 @@ const Index = () => {
   const manejarCrearTitular = async () => {
     const sinNombre = nombre.trim().length === 0;
     const sinUsuario = usuarioNuevo.trim().length === 0;
-    const contrasenaCorta = contrasenaNueva.length < 6;
+    const contrasenaCorta = contrasenaNueva.length < 3;
     const noCoincide = contrasenaNueva !== confirmarContrasena;
 
     setErroresTitular({
@@ -96,142 +272,201 @@ const Index = () => {
 
       router.replace("/inicio");
     } catch (error) {
-      setErrorTitular(
-        error instanceof Error ? error.message : "No se pudo crear la cuenta."
-      );
+      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
+      // la app se cierre.
+      const mensaje =
+        error instanceof Error ? error.message : "No se pudo crear la cuenta.";
+      setErrorTitular(mensaje);
+      avisar("No se pudo crear la cuenta", mensaje);
     } finally {
       setCreandoTitular(false);
     }
   };
 
-  const manejarIniciarSesion = async () => {
-    if (usuarioLogin.trim().length === 0 || contrasenaLogin.length === 0) {
-      setErrorLogin("Escribe tu usuario y tu contraseña.");
+  // Un solo manejador para los dos paneles de login: cada panel pasa su
+  // rol esperado, sus propios campos y sus propios setters de error/carga.
+  // Si las credenciales son correctas pero son de la otra cuenta (por
+  // ejemplo, se escribe al asistente en el panel del titular), se avisa en
+  // vez de dejar entrar con el rol equivocado.
+  const manejarIniciarSesion = async (
+    rolEsperado: Rol,
+    usuario: string,
+    contrasena: string,
+    setError: (mensaje: string) => void,
+    setEnviando: (valor: boolean) => void
+  ) => {
+    if (usuario.trim().length === 0 || contrasena.length === 0) {
+      setError("Escribe el usuario y la contraseña.");
       return;
     }
 
-    setErrorLogin("");
-    setEnviandoLogin(true);
+    setError("");
+    setEnviando(true);
     try {
-      const usuario = await validarCredenciales(db, usuarioLogin, contrasenaLogin);
-      if (!usuario) {
-        setErrorLogin("Usuario o contraseña incorrectos");
+      const usuarioEncontrado = await validarCredenciales(db, usuario, contrasena);
+      if (!usuarioEncontrado) {
+        setError("Usuario o contraseña incorrectos.");
+        return;
+      }
+
+      if (usuarioEncontrado.rol !== rolEsperado) {
+        setError(
+          rolEsperado === "TITULAR"
+            ? "Esa cuenta no es la del titular."
+            : "Esa cuenta no es la del asistente."
+        );
         return;
       }
 
       await guardarSesion({
-        id_usuario: usuario.id_usuario,
-        nombre: usuario.nombre,
-        nombre_usuario: usuario.nombre_usuario,
-        rol: usuario.rol,
+        id_usuario: usuarioEncontrado.id_usuario,
+        nombre: usuarioEncontrado.nombre,
+        nombre_usuario: usuarioEncontrado.nombre_usuario,
+        rol: usuarioEncontrado.rol,
       });
 
       router.replace("/inicio");
     } finally {
-      setEnviandoLogin(false);
+      setEnviando(false);
     }
   };
 
   if (modo === "cargando") {
     return (
-      <FondoDegradado>
+      <FondoLogin>
         <View style={style.contenedorCentrado}>
-          <Text style={style.textoCargando}>Abriendo GasRuta...</Text>
+          <ActivityIndicator color={colores.blanco} size="large" />
         </View>
-      </FondoDegradado>
+      </FondoLogin>
     );
   }
 
   const esCrearTitular = modo === "crear_titular";
 
   return (
-    <FondoDegradado>
-      <ScrollView
+    <FondoLogin>
+      <KeyboardAvoidingView
         style={style.contenedor}
-        contentContainerStyle={style.contenido}
-        keyboardShouldPersistTaps="handled"
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <View style={style.encabezado}>
-          <View style={style.logo}>
-            <Text style={style.logoIcono}>🔥</Text>
+        <ScrollView
+          contentContainerStyle={style.contenido}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={style.encabezado}>
+            <View style={style.logo}>
+              <Ionicons name="flame" size={32} color={colores.acento} />
+            </View>
+            <Text style={style.titulo}>
+              {esCrearTitular ? "Crear cuenta del titular" : "Ingresar"}
+            </Text>
+            <Text style={style.subtitulo}>
+              {esCrearTitular
+                ? "Configura la cuenta principal del negocio"
+                : "Cada uno ingresa con su propia cuenta"}
+            </Text>
           </View>
-          <Text style={style.titulo}>GasRuta</Text>
-          <Text style={style.subtitulo}>Tus ventas de gas, siempre a mano</Text>
-        </View>
 
-        <Tarjeta estilo={style.tarjetaFormulario}>
           {esCrearTitular ? (
-            <>
-              <Text style={style.tituloTarjeta}>Crear cuenta del titular</Text>
-              <Campo
-                etiqueta="Nombre completo"
-                valor={nombre}
-                onCambiar={setNombre}
-                marcarError={erroresTitular.nombre}
-                capitalizar="words"
-              />
-              <Campo
-                etiqueta="Nombre de usuario"
-                valor={usuarioNuevo}
-                onCambiar={setUsuarioNuevo}
-                marcarError={erroresTitular.usuario}
-              />
-              <Campo
-                etiqueta="Contraseña (mínimo 6 caracteres)"
-                valor={contrasenaNueva}
-                onCambiar={setContrasenaNueva}
-                marcarError={erroresTitular.contrasena}
-                esContrasena
-              />
-              <Campo
-                etiqueta="Confirmar contraseña"
-                valor={confirmarContrasena}
-                onCambiar={setConfirmarContrasena}
-                marcarError={erroresTitular.confirmar}
-                esContrasena
-              />
+            <View style={style.tarjetaContenedor}>
+              <BlurView intensity={40} tint="dark" style={style.tarjeta}>
+                <View style={style.tarjetaContenido}>
+                  <CampoVidrio
+                    valor={nombre}
+                    onCambiar={setNombre}
+                    marcadorDePosicion="Nombre completo"
+                    icono="person-outline"
+                    capitalizar="words"
+                    marcarError={erroresTitular.nombre}
+                  />
+                  <CampoVidrio
+                    valor={usuarioNuevo}
+                    onCambiar={setUsuarioNuevo}
+                    marcadorDePosicion="Nombre de usuario"
+                    icono="person-outline"
+                    marcarError={erroresTitular.usuario}
+                  />
+                  <CampoVidrio
+                    valor={contrasenaNueva}
+                    onCambiar={setContrasenaNueva}
+                    marcadorDePosicion="Contraseña (mínimo 3 caracteres)"
+                    icono="lock-closed-outline"
+                    esContrasena
+                    marcarError={erroresTitular.contrasena}
+                  />
+                  <CampoVidrio
+                    valor={confirmarContrasena}
+                    onCambiar={setConfirmarContrasena}
+                    marcadorDePosicion="Confirmar contraseña"
+                    icono="lock-closed-outline"
+                    esContrasena
+                    marcarError={erroresTitular.confirmar}
+                  />
 
-              {errorTitular.length > 0 && (
-                <Text style={style.mensajeError}>{errorTitular}</Text>
-              )}
+                  {errorTitular.length > 0 && <MensajeError texto={errorTitular} />}
 
-              <Boton
-                texto={creandoTitular ? "Creando cuenta..." : "Crear cuenta"}
-                onPress={manejarCrearTitular}
-                deshabilitado={creandoTitular}
-              />
-            </>
+                  <BotonVidrio
+                    texto="Crear cuenta"
+                    onPress={manejarCrearTitular}
+                    cargando={creandoTitular}
+                    deshabilitado={creandoTitular}
+                  />
+                </View>
+              </BlurView>
+            </View>
           ) : (
             <>
-              <Text style={style.tituloTarjeta}>Ingresar</Text>
-              <Campo etiqueta="Usuario" valor={usuarioLogin} onCambiar={setUsuarioLogin} />
-              <Campo
-                etiqueta="Contraseña"
-                valor={contrasenaLogin}
-                onCambiar={setContrasenaLogin}
-                esContrasena
+              <PanelLogin
+                etiqueta="Titular"
+                icono="ribbon-outline"
+                usuario={usuarioTitular}
+                onCambiarUsuario={setUsuarioTitular}
+                contrasena={contrasenaTitular}
+                onCambiarContrasena={setContrasenaTitular}
+                error={errorLoginTitular}
+                cargando={enviandoLoginTitular}
+                onIngresar={() =>
+                  manejarIniciarSesion(
+                    "TITULAR",
+                    usuarioTitular,
+                    contrasenaTitular,
+                    setErrorLoginTitular,
+                    setEnviandoLoginTitular
+                  )
+                }
               />
 
-              {errorLogin.length > 0 && (
-                <Text style={style.mensajeError}>{errorLogin}</Text>
-              )}
-
-              <Boton
-                texto={enviandoLogin ? "Ingresando..." : "Ingresar"}
-                onPress={manejarIniciarSesion}
-                deshabilitado={enviandoLogin}
+              <PanelLogin
+                etiqueta="Asistente"
+                icono="person-outline"
+                usuario={usuarioAsistente}
+                onCambiarUsuario={setUsuarioAsistente}
+                contrasena={contrasenaAsistente}
+                onCambiarContrasena={setContrasenaAsistente}
+                error={errorLoginAsistente}
+                cargando={enviandoLoginAsistente}
+                onIngresar={() =>
+                  manejarIniciarSesion(
+                    "ASISTENTE",
+                    usuarioAsistente,
+                    contrasenaAsistente,
+                    setErrorLoginAsistente,
+                    setEnviandoLoginAsistente
+                  )
+                }
               />
             </>
           )}
-        </Tarjeta>
-
-        <Text style={style.piePagina}>✓ Funciona sin internet</Text>
-      </ScrollView>
-    </FondoDegradado>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </FondoLogin>
   );
 };
 
 const style = StyleSheet.create({
+  fondo: {
+    flex: 1,
+  },
   contenedor: {
     flex: 1,
   },
@@ -239,7 +474,8 @@ const style = StyleSheet.create({
     flexGrow: 1,
     padding: 24,
     paddingTop: 70,
-    gap: 24,
+    paddingBottom: 40,
+    gap: 22,
     justifyContent: "center",
   },
   contenedorCentrado: {
@@ -247,54 +483,106 @@ const style = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  textoCargando: {
-    fontSize: 18,
-    color: colores.blanco,
-  },
   encabezado: {
     alignItems: "center",
     gap: 6,
+    marginBottom: 6,
   },
   logo: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: "rgba(255,255,255,0.22)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.4)",
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colores.blanco,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 8,
-  },
-  logoIcono: {
-    fontSize: 40,
+    marginBottom: 10,
   },
   titulo: {
-    fontSize: 34,
+    fontSize: 28,
     fontWeight: "bold",
     color: colores.blanco,
+    textAlign: "center",
   },
   subtitulo: {
     fontSize: 15,
     color: "rgba(255,255,255,0.85)",
+    textAlign: "center",
   },
-  tarjetaFormulario: {
+  tarjetaContenedor: {
+    borderRadius: 28,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
+  },
+  tarjeta: {
+    backgroundColor: "rgba(15,39,71,0.35)",
+  },
+  tarjetaContenido: {
+    padding: 24,
     gap: 16,
   },
-  tituloTarjeta: {
-    fontSize: 20,
+  etiquetaPanelFila: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 2,
+  },
+  etiquetaPanel: {
+    fontSize: 17,
     fontWeight: "bold",
-    color: colores.texto,
+    color: colores.blanco,
   },
-  mensajeError: {
-    color: colores.error,
-    fontSize: 15,
+  campo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
+    borderRadius: 16,
+    paddingHorizontal: 16,
   },
-  piePagina: {
-    textAlign: "center",
-    fontSize: 13,
+  campoError: {
+    borderColor: colores.error,
+  },
+  campoInput: {
+    flex: 1,
+    fontSize: 16,
+    color: colores.blanco,
+    minHeight: 52,
+  },
+  boton: {
+    borderRadius: 16,
+    overflow: "hidden",
+    marginTop: 4,
+  },
+  botonPresionado: {
+    opacity: 0.85,
+  },
+  botonDegradado: {
+    minHeight: 54,
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  botonTexto: {
+    color: colores.blanco,
+    fontSize: 17,
+    fontWeight: "bold",
+  },
+  cajaError: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(220,38,38,0.35)",
+    borderRadius: 12,
+    padding: 12,
+  },
+  cajaErrorTexto: {
+    flex: 1,
+    color: colores.blanco,
+    fontSize: 14,
     fontWeight: "600",
-    color: "rgba(255,255,255,0.85)",
   },
 });
 

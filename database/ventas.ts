@@ -1,5 +1,9 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
+// RNF-04: las ventas quedan guardadas en SQLite (tabla venta) con await
+// antes de navegar a la pantalla de confirmacion, para no perder el
+// registro aunque la app se cierre justo despues.
+
 // Detalle de una venta ya guardada, con el nombre del cliente y la
 // descripcion del cilindro (vienen de un JOIN, por eso no es igual a la
 // tabla venta de database/db.ts).
@@ -35,7 +39,8 @@ export const calcularTotal = (precio: number, descuento: number): number => {
 };
 
 // Devuelve el inicio (00:00:00) y el fin (23:59:59) del dia de una fecha.
-const limitesDelDia = (fecha: number) => {
+// Se exporta porque database/prestamos.ts tambien la usa (filtro por fecha).
+export const limitesDelDia = (fecha: number) => {
   const dia = new Date(fecha);
   const inicio = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), 0, 0, 0, 0).getTime();
   const fin = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), 23, 59, 59, 999).getTime();

@@ -4,6 +4,7 @@ import { colores } from "@/constants/colores";
 import { obtenerVenta, type VentaDetalle } from "@/database/ventas";
 import { useSesion } from "@/hooks/use-sesion";
 import { formatoPesos } from "@/utils/formato";
+import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
@@ -52,7 +53,7 @@ const DetalleVenta = () => {
   return (
     <View style={style.contenedor}>
       <View style={style.circuloExito}>
-        <Text style={style.iconoExito}>✓</Text>
+        <Ionicons name="checkmark" size={44} color={colores.exito} />
       </View>
       <Text style={style.tituloExito}>¡Venta guardada!</Text>
 
@@ -104,15 +105,10 @@ const style = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: colores.primarioClaro,
+    backgroundColor: colores.exitoSuave,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 12,
-  },
-  iconoExito: {
-    fontSize: 44,
-    fontWeight: "bold",
-    color: colores.primario,
   },
   tituloExito: {
     fontSize: 24,
@@ -131,18 +127,18 @@ const style = StyleSheet.create({
   totalGrande: {
     fontSize: 28,
     fontWeight: "bold",
-    color: colores.primario,
+    color: colores.acento,
     marginTop: 8,
     textAlign: "center",
   },
   aviso: {
     width: "100%",
-    backgroundColor: colores.primarioClaro,
+    backgroundColor: colores.acentoSuave,
     borderRadius: 16,
     padding: 12,
   },
   avisoTexto: {
-    color: colores.primarioOscuro,
+    color: colores.acento,
     fontWeight: "600",
     textAlign: "center",
   },

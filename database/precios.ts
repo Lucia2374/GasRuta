@@ -1,6 +1,9 @@
 import type { PesoCilindro, Precio } from "@/database/db";
 import type { SQLiteDatabase } from "expo-sqlite";
 
+// RNF-04: los precios quedan guardados en SQLite (tabla precio), por eso
+// siguen disponibles aunque se cierre la app o se apague el celular.
+
 // Peso es el mismo peso_cilindro que ya existe en database/db.ts.
 export type Peso = PesoCilindro;
 export type { Precio };

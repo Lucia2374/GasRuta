@@ -9,6 +9,7 @@ import { consultarPrecio, listarPesos, type Peso } from "@/database/precios";
 import { registrarPrestamo } from "@/database/prestamos";
 import { registrarVenta } from "@/database/ventas";
 import { useSesion } from "@/hooks/use-sesion";
+import { avisar } from "@/utils/alerta";
 import { formatoPesos, textoANumero } from "@/utils/formato";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
@@ -72,9 +73,13 @@ const NuevaVenta = () => {
 
   const pesoElegido = pesos.find((p) => p.id_peso === idPeso) ?? null;
 
+  // Si el descuento escrito todavia no es valido (vacio, 0 o mayor/igual al
+  // precio), la vista previa muestra el precio sin descontar, nunca $ 0.
   const descuentoVistaPrevia = conDescuento ? textoANumero(textoDescuento) : 0;
+  const descuentoEsValido =
+    precio !== null && descuentoVistaPrevia > 0 && descuentoVistaPrevia < precio;
   const totalVistaPrevia =
-    precio !== null ? Math.max(0, precio - descuentoVistaPrevia) : 0;
+    precio === null ? 0 : descuentoEsValido ? precio - descuentoVistaPrevia : precio;
 
   const avanzar = () => setPaso((p) => (p < 3 ? ((p + 1) as Paso) : p));
   const retroceder = () => setPaso((p) => (p > 1 ? ((p - 1) as Paso) : p));
@@ -116,9 +121,13 @@ const NuevaVenta = () => {
         params: { venta_id: String(idVenta), conPrestamo: conPrestamo ? "1" : "0" },
       });
     } catch (error) {
-      setErrorConfirmar(
-        error instanceof Error ? error.message : "No se pudo registrar la venta."
-      );
+      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
+      // la app se cierre. Si la venta ya se habia guardado y solo fallo el
+      // prestamo, la venta sigue guardada (no se pierde lo ya escrito).
+      const mensaje =
+        error instanceof Error ? error.message : "No se pudo registrar la venta.";
+      setErrorConfirmar(mensaje);
+      avisar("No se pudo registrar la venta", mensaje);
     } finally {
       setConfirmando(false);
     }
@@ -142,6 +151,27 @@ const NuevaVenta = () => {
             </View>
           );
         })}
+      </View>
+
+      <View style={style.filaNavegacion}>
+        <View style={style.botonNav}>
+          <Boton
+            texto={paso === 1 ? "Cancelar" : "← Atrás"}
+            variante="secundario"
+            onPress={paso === 1 ? () => router.back() : retroceder}
+          />
+        </View>
+        {paso < 3 && (
+          <View style={style.botonNav}>
+            <Boton
+              texto="Siguiente →"
+              onPress={avanzar}
+              deshabilitado={
+                (paso === 1 && !cliente) || (paso === 2 && (idPeso === null || precio === null))
+              }
+            />
+          </View>
+        )}
       </View>
 
       <ScrollView contentContainerStyle={style.contenido}>
@@ -195,19 +225,31 @@ const NuevaVenta = () => {
                     setErrorDescuento("");
                   }
                 }}
-                trackColor={{ false: colores.borde, true: colores.primario }}
+                trackColor={{ false: colores.borde, true: colores.acento }}
                 thumbColor={colores.blanco}
               />
             </View>
 
             {conDescuento && (
-              <Campo
-                etiqueta="Valor del descuento"
-                valor={textoDescuento}
-                onCambiar={setTextoDescuento}
-                teclado="numeric"
-                marcarError={errorDescuento.length > 0}
-              />
+              <>
+                <Campo
+                  etiqueta="Valor del descuento"
+                  valor={textoDescuento}
+                  onCambiar={(texto) => {
+                    setTextoDescuento(texto);
+                    setErrorDescuento("");
+                  }}
+                  teclado="numeric"
+                  marcarError={errorDescuento.length > 0}
+                  prefijo="$"
+                  marcadorDePosicion="Valor en pesos, ej: 104000"
+                />
+                {textoDescuento.length > 0 && (
+                  <Text style={style.previewDescuento}>
+                    = {formatoPesos(textoANumero(textoDescuento))}
+                  </Text>
+                )}
+              </>
             )}
             {errorDescuento.length > 0 && (
               <Text style={style.mensajeError}>{errorDescuento}</Text>
@@ -218,7 +260,7 @@ const NuevaVenta = () => {
               <Switch
                 value={conPrestamo}
                 onValueChange={setConPrestamo}
-                trackColor={{ false: colores.borde, true: colores.primario }}
+                trackColor={{ false: colores.borde, true: colores.acento }}
                 thumbColor={colores.blanco}
               />
             </View>
@@ -235,28 +277,15 @@ const NuevaVenta = () => {
         )}
       </ScrollView>
 
-      <View style={style.filaBotones}>
-        <Boton
-          texto={paso === 1 ? "Cancelar" : "Atrás"}
-          variante="secundario"
-          onPress={paso === 1 ? () => router.back() : retroceder}
-        />
-        {paso < 3 ? (
-          <Boton
-            texto="Siguiente"
-            onPress={avanzar}
-            deshabilitado={
-              (paso === 1 && !cliente) || (paso === 2 && (idPeso === null || precio === null))
-            }
-          />
-        ) : (
+      {paso === 3 && (
+        <View style={style.filaBotones}>
           <Boton
             texto={confirmando ? "Guardando..." : "Confirmar venta"}
             onPress={manejarConfirmar}
             deshabilitado={confirmando}
           />
-        )}
-      </View>
+        </View>
+      )}
     </View>
   );
 };
@@ -303,6 +332,18 @@ const style = StyleSheet.create({
     fontWeight: "600",
     color: colores.blanco,
   },
+  filaNavegacion: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: colores.fondo,
+    borderBottomWidth: 1,
+    borderBottomColor: colores.vidrioBorde,
+  },
+  botonNav: {
+    flex: 1,
+  },
   contenido: {
     padding: 20,
     gap: 14,
@@ -327,7 +368,7 @@ const style = StyleSheet.create({
   precioGrande: {
     fontSize: 28,
     fontWeight: "bold",
-    color: colores.primario,
+    color: colores.acento,
     marginTop: 6,
   },
   filaSwitch: {
@@ -360,7 +401,12 @@ const style = StyleSheet.create({
   totalGrande: {
     fontSize: 34,
     fontWeight: "bold",
-    color: colores.primario,
+    color: colores.acento,
+  },
+  previewDescuento: {
+    fontSize: 13,
+    color: colores.textoSuave,
+    marginTop: -6,
   },
   mensajeError: {
     color: colores.error,

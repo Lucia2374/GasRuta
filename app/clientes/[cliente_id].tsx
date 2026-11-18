@@ -61,9 +61,12 @@ const EditarCliente = () => {
           avisar("Cliente eliminado", `${cliente.nombre} fue eliminado.`);
           router.back();
         } catch (error) {
-          setErrorEliminar(
-            error instanceof Error ? error.message : "No se pudo eliminar el cliente."
-          );
+          // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin
+          // que la app se cierre ni se pierda el cliente que se iba a borrar.
+          const mensaje =
+            error instanceof Error ? error.message : "No se pudo eliminar el cliente.";
+          setErrorEliminar(mensaje);
+          avisar("No se pudo eliminar", mensaje);
           setEliminando(false);
         }
       }

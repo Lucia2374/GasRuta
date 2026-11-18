@@ -4,7 +4,8 @@ import Tarjeta from "@/components/tarjeta";
 import { colores } from "@/constants/colores";
 import { useSesion } from "@/hooks/use-sesion";
 import { crearUsuario, listarUsuarios, type Usuario } from "@/database/usuarios";
-import { router } from "expo-router";
+import { avisar } from "@/utils/alerta";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
@@ -34,9 +35,13 @@ const Usuarios = () => {
     setUsuarios(lista);
   }, [db]);
 
-  useEffect(() => {
-    cargarUsuarios();
-  }, [cargarUsuarios]);
+  // RNF-04: la lista de cuentas se recarga desde SQLite cada vez que se
+  // vuelve a esta pantalla, nunca se queda solo en useState.
+  useFocusEffect(
+    useCallback(() => {
+      cargarUsuarios();
+    }, [cargarUsuarios])
+  );
 
   useEffect(() => {
     // Si un asistente llega a esta pantalla (por ejemplo escribiendo la ruta
@@ -49,7 +54,7 @@ const Usuarios = () => {
   const manejarCrearAsistente = async () => {
     const sinNombre = nombre.trim().length === 0;
     const sinUsuario = nombreUsuario.trim().length === 0;
-    const contrasenaCorta = contrasena.length < 6;
+    const contrasenaCorta = contrasena.length < 3;
     const noCoincide = contrasena !== confirmarContrasena;
 
     setErrores({
@@ -78,9 +83,12 @@ const Usuarios = () => {
       setConfirmarContrasena("");
       await cargarUsuarios();
     } catch (error) {
-      setMensajeError(
-        error instanceof Error ? error.message : "No se pudo crear la cuenta."
-      );
+      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
+      // la app se cierre ni se pierdan las cuentas ya creadas.
+      const mensaje =
+        error instanceof Error ? error.message : "No se pudo crear la cuenta.";
+      setMensajeError(mensaje);
+      avisar("No se pudo crear la cuenta", mensaje);
     } finally {
       setCreando(false);
     }
@@ -140,7 +148,7 @@ const Usuarios = () => {
                 marcarError={errores.usuario}
               />
               <Campo
-                etiqueta="Contraseña (mínimo 6 caracteres)"
+                etiqueta="Contraseña (mínimo 3 caracteres)"
                 valor={contrasena}
                 onCambiar={setContrasena}
                 marcarError={errores.contrasena}

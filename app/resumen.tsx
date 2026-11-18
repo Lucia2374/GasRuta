@@ -4,21 +4,25 @@ import { colores } from "@/constants/colores";
 import { listarPrestamosActivos, type PrestamoActivo } from "@/database/prestamos";
 import { cilindrosPorPeso, totalesDelDia } from "@/database/ventas";
 import { useSesion } from "@/hooks/use-sesion";
-import { diasDesde, formatoFecha, formatoPesos } from "@/utils/formato";
+import { diasDesde, formatoFecha, formatoPesos, inicioDelDia } from "@/utils/formato";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+const UN_DIA_EN_MS = 24 * 60 * 60 * 1000;
 
 type Totales = { total: number; cantidad: number; totalDescuentos: number };
 type CilindroPeso = { descripcion: string; cantidad: number };
 
 // Resumen del dia: cuanto se vendio, cuantos cilindros de cada peso y
-// cuantos prestamos siguen pendientes (HU-14).
+// cuantos prestamos siguen pendientes (HU-14). Se puede ver el resumen de
+// hoy o navegar a dias anteriores (nunca a dias futuros).
 const Resumen = () => {
   const db = useSQLiteContext();
   useSesion();
 
+  const [fechaSeleccionada, setFechaSeleccionada] = useState(Date.now());
   const [cargando, setCargando] = useState(true);
   const [totales, setTotales] = useState<Totales>({
     total: 0,
@@ -28,25 +32,44 @@ const Resumen = () => {
   const [cilindros, setCilindros] = useState<CilindroPeso[]>([]);
   const [prestamos, setPrestamos] = useState<PrestamoActivo[]>([]);
 
+  const esHoy = inicioDelDia(fechaSeleccionada) === inicioDelDia(Date.now());
+  const puedeAvanzarDia = inicioDelDia(fechaSeleccionada) < inicioDelDia(Date.now());
+
   const cargarResumen = useCallback(async () => {
-    const hoy = Date.now();
-    const [totalesHoy, cilindrosHoy, prestamosActivos] = await Promise.all([
-      totalesDelDia(db, hoy),
-      cilindrosPorPeso(db, hoy),
+    // Los prestamos pendientes no son de un dia en particular (son los que
+    // siguen sin devolverse hasta hoy), por eso no dependen de la fecha
+    // elegida; las ventas y los cilindros si se recalculan por ese dia.
+    const [totalesDia, cilindrosDia, prestamosActivos] = await Promise.all([
+      totalesDelDia(db, fechaSeleccionada),
+      cilindrosPorPeso(db, fechaSeleccionada),
       listarPrestamosActivos(db),
     ]);
 
-    setTotales(totalesHoy);
-    setCilindros(cilindrosHoy);
+    setTotales(totalesDia);
+    setCilindros(cilindrosDia);
     setPrestamos(prestamosActivos);
     setCargando(false);
-  }, [db]);
+  }, [db, fechaSeleccionada]);
 
+  // Se recarga cada vez que cambia el dia elegido.
+  useEffect(() => {
+    cargarResumen();
+  }, [cargarResumen]);
+
+  // Y tambien cada vez que se vuelve a esta pantalla.
   useFocusEffect(
     useCallback(() => {
       cargarResumen();
     }, [cargarResumen])
   );
+
+  const irDiaAnterior = () => setFechaSeleccionada((fecha) => fecha - UN_DIA_EN_MS);
+  const irDiaSiguiente = () => {
+    if (puedeAvanzarDia) {
+      setFechaSeleccionada((fecha) => fecha + UN_DIA_EN_MS);
+    }
+  };
+  const irAHoy = () => setFechaSeleccionada(Date.now());
 
   if (cargando) {
     return (
@@ -61,10 +84,26 @@ const Resumen = () => {
 
   return (
     <ScrollView style={style.contenedor} contentContainerStyle={style.contenido}>
+      <View style={style.selectorFecha}>
+        <Pressable style={style.botonFecha} onPress={irDiaAnterior}>
+          <Text style={style.botonFechaTexto}>‹ Día anterior</Text>
+        </Pressable>
+        <Pressable onPress={irAHoy} disabled={esHoy}>
+          <Text style={style.fechaTexto}>{esHoy ? "Hoy" : formatoFecha(fechaSeleccionada)}</Text>
+        </Pressable>
+        <Pressable
+          style={[style.botonFecha, !puedeAvanzarDia && style.botonFechaDeshabilitado]}
+          onPress={irDiaSiguiente}
+          disabled={!puedeAvanzarDia}
+        >
+          <Text style={style.botonFechaTexto}>Día siguiente ›</Text>
+        </Pressable>
+      </View>
+
       <View style={style.tarjetaDegradado}>
         <FondoDegradado>
           <View style={style.contenidoDegradado}>
-            <Text style={style.fecha}>{formatoFecha(Date.now())}</Text>
+            <Text style={style.fecha}>{formatoFecha(fechaSeleccionada)}</Text>
             {hayVentas ? (
               <>
                 <Text style={style.totalGrande}>{formatoPesos(totales.total)}</Text>
@@ -74,7 +113,9 @@ const Resumen = () => {
                 </Text>
               </>
             ) : (
-              <Text style={style.avisoVacio}>Aún no hay ventas hoy</Text>
+              <Text style={style.avisoVacio}>
+                {esHoy ? "Aún no hay ventas hoy" : "No hubo ventas este día"}
+              </Text>
             )}
           </View>
         </FondoDegradado>
@@ -135,6 +176,34 @@ const style = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
+  },
+  selectorFecha: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: colores.vidrio,
+    borderWidth: 1,
+    borderColor: colores.vidrioBorde,
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  botonFecha: {
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  botonFechaDeshabilitado: {
+    opacity: 0.35,
+  },
+  botonFechaTexto: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colores.acento,
+  },
+  fechaTexto: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: colores.texto,
   },
   tarjetaDegradado: {
     height: 180,

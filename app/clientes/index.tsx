@@ -3,6 +3,7 @@ import EtiquetaTipo from "@/components/etiqueta-tipo";
 import { colores } from "@/constants/colores";
 import { listarClientes, type Cliente } from "@/database/clientes";
 import { useSesion } from "@/hooks/use-sesion";
+import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
@@ -46,7 +47,7 @@ const ListaClientes = () => {
   return (
     <View style={style.contenedor}>
       <View style={style.buscador}>
-        <Text style={style.icono}>🔍</Text>
+        <Ionicons name="search-outline" size={18} color={colores.textoSuave} />
         <TextInput
           style={style.input}
           value={texto}
@@ -61,6 +62,8 @@ const ListaClientes = () => {
         <Chip texto="Hogares" seleccionado={filtro === "hogares"} onPress={() => setFiltro("hogares")} />
         <Chip texto="Negocios" seleccionado={filtro === "negocios"} onPress={() => setFiltro("negocios")} />
       </View>
+
+      <Text style={style.ayudaSeleccion}>Toca un cliente para seleccionarlo</Text>
 
       <FlatList
         data={clientes}
@@ -83,13 +86,18 @@ const ListaClientes = () => {
               <Text style={style.nombre}>{item.nombre}</Text>
               <Text style={style.vereda}>{item.direccion_vereda}</Text>
             </View>
-            <EtiquetaTipo idTipoCliente={item.id_tipo_cliente} />
+            <View style={style.filaDerecha}>
+              <EtiquetaTipo idTipoCliente={item.id_tipo_cliente} />
+              <View style={style.botonEditar}>
+                <Text style={style.botonEditarTexto}>Editar ›</Text>
+              </View>
+            </View>
           </Pressable>
         )}
       />
 
       <Pressable style={style.flotante} onPress={() => router.push("/clientes/nuevo")}>
-        <Text style={style.flotanteTexto}>+</Text>
+        <Ionicons name="add" size={30} color={colores.blanco} />
       </Pressable>
     </View>
   );
@@ -111,10 +119,7 @@ const style = StyleSheet.create({
     borderColor: colores.borde,
     borderRadius: 16,
     paddingHorizontal: 14,
-    backgroundColor: colores.vidrio,
-  },
-  icono: {
-    fontSize: 16,
+    backgroundColor: colores.superficie,
   },
   input: {
     flex: 1,
@@ -126,8 +131,12 @@ const style = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
   },
+  ayudaSeleccion: {
+    fontSize: 13,
+    color: colores.textoSuave,
+  },
   lista: {
-    paddingBottom: 90,
+    paddingBottom: 110,
     gap: 10,
   },
   vacio: {
@@ -159,6 +168,22 @@ const style = StyleSheet.create({
     fontSize: 14,
     color: colores.textoSuave,
   },
+  filaDerecha: {
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  botonEditar: {
+    borderWidth: 1.5,
+    borderColor: colores.exito,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  botonEditarTexto: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colores.exito,
+  },
   flotante: {
     position: "absolute",
     right: 20,
@@ -166,7 +191,7 @@ const style = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 31,
-    backgroundColor: colores.primario,
+    backgroundColor: colores.acento,
     justifyContent: "center",
     alignItems: "center",
     shadowColor: "#000000",
@@ -174,12 +199,6 @@ const style = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 6,
     elevation: 5,
-  },
-  flotanteTexto: {
-    color: colores.blanco,
-    fontSize: 30,
-    fontWeight: "bold",
-    lineHeight: 32,
   },
 });
 

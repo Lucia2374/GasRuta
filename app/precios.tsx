@@ -6,8 +6,10 @@ import { consultarPrecio, guardarPrecio, listarPesos, type Peso } from "@/databa
 import { useSesion } from "@/hooks/use-sesion";
 import { avisar } from "@/utils/alerta";
 import { formatoPesos, textoANumero } from "@/utils/formato";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 // Clave para guardar en el estado el precio de un peso para un tipo de cliente.
@@ -42,9 +44,13 @@ const Precios = () => {
     setCargandoDatos(false);
   }, [db]);
 
-  useEffect(() => {
-    cargarPrecios();
-  }, [cargarPrecios]);
+  // RNF-04: se recarga desde SQLite cada vez que se vuelve a esta pantalla,
+  // asi los precios nunca quedan desactualizados solo en memoria (useState).
+  useFocusEffect(
+    useCallback(() => {
+      cargarPrecios();
+    }, [cargarPrecios])
+  );
 
   const cambiarValor = (clave: string, texto: string) => {
     setValores((anterior) => ({ ...anterior, [clave]: texto }));
@@ -91,9 +97,12 @@ const Precios = () => {
       avisar("Precios guardados", "Los precios quedaron actualizados.");
       await cargarPrecios();
     } catch (error) {
-      setMensaje(
-        error instanceof Error ? error.message : "No se pudieron guardar los precios."
-      );
+      // RNF-04: si falla la escritura en SQLite se avisa con Alert y no se
+      // pierde lo que ya estaba guardado (los precios anteriores siguen ahi).
+      const mensajeError =
+        error instanceof Error ? error.message : "No se pudieron guardar los precios.";
+      setMensaje(mensajeError);
+      avisar("No se pudo guardar", mensajeError);
     } finally {
       setGuardando(false);
     }
@@ -111,6 +120,11 @@ const Precios = () => {
 
   return (
     <ScrollView style={style.contenedor} contentContainerStyle={style.contenido}>
+      <Text style={style.tituloPantalla}>Precios</Text>
+      <Text style={style.ayudaPesos}>
+        Escribe los precios en pesos colombianos, sin puntos.
+      </Text>
+
       <Tarjeta estilo={style.tarjetaTabla}>
         {!esTitular && (
           <Text style={style.aviso}>Solo el titular puede cambiarlos.</Text>
@@ -118,8 +132,14 @@ const Precios = () => {
 
         <View style={style.filaEncabezado}>
           <Text style={[style.encabezadoTexto, style.columnaCilindro]}>Cilindro</Text>
-          <Text style={[style.encabezadoTexto, style.columna]}>🏠 Hogar</Text>
-          <Text style={[style.encabezadoTexto, style.columna]}>🏪 Negocio</Text>
+          <View style={[style.columnaEncabezadoIcono, style.columna]}>
+            <Ionicons name="home-outline" size={14} color={colores.textoSuave} />
+            <Text style={style.encabezadoTexto}>Hogar</Text>
+          </View>
+          <View style={[style.columnaEncabezadoIcono, style.columna]}>
+            <Ionicons name="storefront-outline" size={14} color={colores.textoSuave} />
+            <Text style={style.encabezadoTexto}>Negocio</Text>
+          </View>
         </View>
 
         {pesos.map((peso) => (
@@ -132,15 +152,24 @@ const Precios = () => {
 
               if (esTitular) {
                 return (
-                  <TextInput
-                    key={clave}
-                    style={[style.input, style.columna, errores[clave] && style.inputError]}
-                    value={valorTexto}
-                    onChangeText={(texto) => cambiarValor(clave, texto)}
-                    keyboardType="numeric"
-                    placeholder="0"
-                    placeholderTextColor={colores.textoSuave}
-                  />
+                  <View key={clave} style={[style.columna, style.celdaPrecio]}>
+                    <View style={[style.inputConSimbolo, errores[clave] && style.inputError]}>
+                      <Text style={style.simboloPesos}>$</Text>
+                      <TextInput
+                        style={style.inputTexto}
+                        value={valorTexto}
+                        onChangeText={(texto) => cambiarValor(clave, texto)}
+                        keyboardType="numeric"
+                        placeholder="$ pesos"
+                        placeholderTextColor={colores.textoSuave}
+                      />
+                    </View>
+                    {valorTexto.length > 0 && (
+                      <Text style={style.previewPrecio}>
+                        = {formatoPesos(textoANumero(valorTexto))}
+                      </Text>
+                    )}
+                  </View>
                 );
               }
 
@@ -184,6 +213,16 @@ const style = StyleSheet.create({
     alignItems: "center",
     padding: 20,
   },
+  tituloPantalla: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: colores.texto,
+  },
+  ayudaPesos: {
+    fontSize: 14,
+    color: colores.textoSuave,
+    marginTop: -8,
+  },
   tarjetaTabla: {
     gap: 10,
   },
@@ -196,16 +235,22 @@ const style = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
   },
+  columnaEncabezadoIcono: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   filaDatos: {
     flexDirection: "row",
     gap: 8,
-    alignItems: "center",
+    alignItems: "flex-start",
   },
   columnaCilindro: {
     flex: 1.2,
   },
   columna: {
     flex: 1,
+    minWidth: 0,
   },
   encabezadoTexto: {
     fontSize: 13,
@@ -217,15 +262,35 @@ const style = StyleSheet.create({
     color: colores.texto,
     paddingVertical: 10,
   },
-  input: {
+  celdaPrecio: {
+    gap: 4,
+  },
+  inputConSimbolo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     minHeight: 48,
     borderWidth: 1.5,
     borderColor: colores.borde,
     borderRadius: 16,
     paddingHorizontal: 10,
+    backgroundColor: colores.superficie,
+  },
+  simboloPesos: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colores.textoSuave,
+  },
+  inputTexto: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 16,
     color: colores.texto,
-    backgroundColor: colores.blanco,
+    minHeight: 48,
+  },
+  previewPrecio: {
+    fontSize: 12,
+    color: colores.textoSuave,
   },
   inputError: {
     borderColor: colores.error,

@@ -7,14 +7,14 @@ type Props = {
   children: ReactNode;
 };
 
-// Fondo con degradado verde que ocupa toda la pantalla. Se usa en el login
-// y en el encabezado de Inicio para dar la apariencia de app de finanzas.
+// Fondo "hero" con el mismo degradado azul profundo que la pantalla de
+// login, para mantener una sola apariencia en toda la app.
 const FondoDegradado = ({ children }: Props) => {
   return (
     <LinearGradient
-      colors={[colores.degradadoInicio, colores.degradadoMedio, colores.degradadoFin]}
+      colors={[colores.primarioSuave, colores.primario, colores.primarioOscuro]}
       start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
+      end={{ x: 1, y: 1 }}
       style={style.degradado}
     >
       {children}

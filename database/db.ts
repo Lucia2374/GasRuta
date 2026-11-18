@@ -1,7 +1,8 @@
+import { calcularHash } from "@/utils/seguridad";
 import type { SQLiteDatabase } from "expo-sqlite";
 
 // Version actual del esquema. Si se sube este numero se agrega una migracion nueva.
-const VERSION_BD = 1;
+const VERSION_BD = 2;
 
 // Tipos de las filas que devuelven las consultas.
 export type Rol = "TITULAR" | "ASISTENTE";
@@ -67,8 +68,10 @@ export type Prestamo = {
   sincronizado: number;
 };
 
-// Crea la base de datos local la primera vez que se abre la app.
-// Todo queda guardado en el celular, por eso la app funciona sin internet.
+// RNF-04 (persistencia de datos): crea la base de datos local la primera
+// vez que se abre la app. El archivo "gasruta.db" lo abre SQLiteProvider en
+// app/_layout.tsx, nunca se crea en memoria. Todo queda guardado en el
+// celular, por eso la app funciona sin internet.
 export const inicializarBD = async (db: SQLiteDatabase) => {
   // Las llaves foraneas se activan en cada conexion, SQLite no las recuerda.
   await db.execAsync("PRAGMA foreign_keys = ON;");
@@ -167,8 +170,38 @@ export const inicializarBD = async (db: SQLiteDatabase) => {
     `);
   }
 
-  // Aqui se agregaran las migraciones de los siguientes sprints.
-  // if (versionActual === 1) { ... }
+  // RNF-04: las migraciones de los siguientes sprints van aqui, siempre con
+  // ALTER TABLE ... ADD COLUMN para agregar columnas nuevas. Nunca se hace
+  // DROP TABLE ni se recrean las tablas, para no perder los datos ya
+  // guardados en el celular.
+  // if (versionActual === 1) { await db.execAsync("ALTER TABLE ... ADD COLUMN ..."); }
+
+  // Version 2: cuentas precargadas para la presentacion. Solo se crean si
+  // la tabla usuario esta vacia (nunca se tocan cuentas que ya existan), asi
+  // sirve tanto para una instalacion nueva como para una que ya tenia datos
+  // de un sprint anterior pero todavia sin usuarios creados.
+  if (versionActual < 2) {
+    const fila = await db.getFirstAsync<{ total: number }>(
+      "SELECT COUNT(*) as total FROM usuario"
+    );
+
+    if ((fila?.total ?? 0) === 0) {
+      const fechaCreacion = Date.now();
+      const hashTitular = await calcularHash("titular", "123");
+      const hashAsistente = await calcularHash("asistente", "123");
+
+      await db.runAsync(
+        `INSERT INTO usuario (nombre, nombre_usuario, contrasena_hash, rol, fecha_creacion)
+         VALUES (?, ?, ?, 'TITULAR', ?)`,
+        ["Distribuidor Titular", "titular", hashTitular, fechaCreacion]
+      );
+      await db.runAsync(
+        `INSERT INTO usuario (nombre, nombre_usuario, contrasena_hash, rol, fecha_creacion)
+         VALUES (?, ?, ?, 'ASISTENTE', ?)`,
+        ["Asistente", "asistente", hashAsistente, fechaCreacion]
+      );
+    }
+  }
 
   await db.execAsync(`PRAGMA user_version = ${VERSION_BD}`);
 };

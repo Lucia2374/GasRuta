@@ -1,5 +1,6 @@
 import { colores } from "@/constants/colores";
 import { listarClientes, type Cliente } from "@/database/clientes";
+import { Ionicons } from "@expo/vector-icons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -46,8 +47,9 @@ const SelectorCliente = ({ onSeleccionar }: Props) => {
   if (seleccionado) {
     return (
       <Pressable style={style.tarjetaSeleccionada} onPress={cambiarCliente}>
+        <Text style={style.seleccionadoTexto}>✓ Seleccionado</Text>
         <Text style={style.nombreSeleccionado}>{seleccionado.nombre}</Text>
-        <Text style={style.vereda}>{seleccionado.direccion_vereda}</Text>
+        <Text style={style.veredaSeleccionada}>{seleccionado.direccion_vereda}</Text>
         <Text style={style.ayuda}>Tocar para cambiar de cliente</Text>
       </Pressable>
     );
@@ -55,8 +57,10 @@ const SelectorCliente = ({ onSeleccionar }: Props) => {
 
   return (
     <View style={style.contenedor}>
+      <Text style={style.ayudaSeleccion}>Toca un cliente para seleccionarlo</Text>
+
       <View style={style.buscador}>
-        <Text style={style.icono}>🔍</Text>
+        <Ionicons name="search-outline" size={18} color={colores.textoSuave} />
         <TextInput
           style={style.input}
           value={texto}
@@ -77,8 +81,13 @@ const SelectorCliente = ({ onSeleccionar }: Props) => {
         }
         renderItem={({ item }) => (
           <Pressable style={style.fila} onPress={() => elegir(item)}>
-            <Text style={style.nombre}>{item.nombre}</Text>
-            <Text style={style.vereda}>{item.direccion_vereda}</Text>
+            <View style={style.filaTexto}>
+              <Text style={style.nombre}>{item.nombre}</Text>
+              <Text style={style.vereda}>{item.direccion_vereda}</Text>
+            </View>
+            <View style={style.botonSeleccionar}>
+              <Text style={style.botonSeleccionarTexto}>Seleccionar ›</Text>
+            </View>
           </Pressable>
         )}
       />
@@ -90,6 +99,10 @@ const style = StyleSheet.create({
   contenedor: {
     gap: 10,
   },
+  ayudaSeleccion: {
+    fontSize: 13,
+    color: colores.textoSuave,
+  },
   buscador: {
     flexDirection: "row",
     alignItems: "center",
@@ -99,10 +112,7 @@ const style = StyleSheet.create({
     borderColor: colores.borde,
     borderRadius: 16,
     paddingHorizontal: 14,
-    backgroundColor: colores.vidrio,
-  },
-  icono: {
-    fontSize: 16,
+    backgroundColor: colores.superficie,
   },
   input: {
     flex: 1,
@@ -119,12 +129,20 @@ const style = StyleSheet.create({
     paddingVertical: 10,
   },
   fila: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
     backgroundColor: colores.vidrio,
     borderWidth: 1,
     borderColor: colores.borde,
     borderRadius: 16,
     padding: 12,
     marginBottom: 8,
+  },
+  filaTexto: {
+    flex: 1,
+    gap: 2,
   },
   nombre: {
     fontSize: 16,
@@ -135,18 +153,40 @@ const style = StyleSheet.create({
     fontSize: 14,
     color: colores.textoSuave,
   },
+  botonSeleccionar: {
+    borderWidth: 1.5,
+    borderColor: colores.exito,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  botonSeleccionarTexto: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colores.exito,
+  },
   tarjetaSeleccionada: {
     backgroundColor: colores.primarioClaro,
-    borderWidth: 1,
-    borderColor: colores.primario,
+    borderWidth: 1.5,
+    borderColor: colores.exito,
     borderRadius: 16,
     padding: 14,
     gap: 2,
   },
+  seleccionadoTexto: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colores.exito,
+    marginBottom: 2,
+  },
   nombreSeleccionado: {
     fontSize: 18,
     fontWeight: "bold",
-    color: colores.texto,
+    color: colores.primario,
+  },
+  veredaSeleccionada: {
+    fontSize: 14,
+    color: colores.primarioSuave,
   },
   ayuda: {
     fontSize: 13,

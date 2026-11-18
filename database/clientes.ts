@@ -1,6 +1,9 @@
 import type { Cliente } from "@/database/db";
 import type { SQLiteDatabase } from "expo-sqlite";
 
+// RNF-04: cada funcion de este archivo escribe o lee directo del archivo
+// SQLite del celular (gasruta.db), nada queda solo en memoria.
+
 // Reexportamos el type Cliente que ya vive en database/db.ts.
 export type { Cliente };
 

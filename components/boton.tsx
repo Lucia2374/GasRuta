@@ -1,5 +1,6 @@
 import { colores } from "@/constants/colores";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 type Props = {
   texto: string;
@@ -9,12 +10,14 @@ type Props = {
 };
 
 // Boton grande en forma de pildora, facil de tocar para usuarios con poca
-// experiencia con el celular. La variante secundaria se usa para acciones
-// menos importantes, y la de peligro para acciones que no se pueden
-// deshacer (como eliminar un cliente).
+// experiencia con el celular. El primario lleva una flecha en un circulo
+// blanco a la derecha. La variante secundaria se usa para acciones menos
+// importantes, y la de peligro para acciones que no se pueden deshacer
+// (como eliminar un cliente).
 const Boton = ({ texto, onPress, variante = "primario", deshabilitado = false }: Props) => {
   const esSecundario = variante === "secundario";
   const esPeligro = variante === "peligro";
+  const esPrimario = !esSecundario && !esPeligro;
 
   const estiloBoton = esPeligro
     ? style.botonPeligro
@@ -35,31 +38,37 @@ const Boton = ({ texto, onPress, variante = "primario", deshabilitado = false }:
         pressed && !deshabilitado && style.botonPresionado,
       ]}
     >
-      <Text style={estiloTexto}>{texto}</Text>
+      <Text style={[estiloTexto, esPrimario && style.textoConFlecha]}>{texto}</Text>
+      {esPrimario && (
+        <View style={style.circuloFlecha}>
+          <Ionicons name="arrow-forward" size={18} color={colores.primario} />
+        </View>
+      )}
     </Pressable>
   );
 };
 
 const style = StyleSheet.create({
   boton: {
-    minHeight: 54,
-    borderRadius: 28,
+    minHeight: 56,
+    borderRadius: 999,
+    flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 24,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
+    shadowColor: "#0F2747",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
     elevation: 3,
   },
   botonPrimario: {
-    backgroundColor: colores.primario,
+    backgroundColor: colores.acento,
   },
   botonSecundario: {
-    backgroundColor: colores.blanco,
-    borderWidth: 2,
-    borderColor: colores.primario,
+    backgroundColor: colores.superficie,
+    borderWidth: 1.5,
+    borderColor: colores.borde,
   },
   botonPeligro: {
     backgroundColor: colores.error,
@@ -68,7 +77,7 @@ const style = StyleSheet.create({
     opacity: 0.5,
   },
   botonPresionado: {
-    opacity: 0.8,
+    opacity: 0.85,
   },
   textoPrimario: {
     color: colores.blanco,
@@ -76,9 +85,22 @@ const style = StyleSheet.create({
     fontWeight: "bold",
   },
   textoSecundario: {
-    color: colores.primario,
+    color: colores.texto,
     fontSize: 17,
     fontWeight: "bold",
+  },
+  textoConFlecha: {
+    flex: 1,
+    textAlign: "center",
+    marginLeft: 36,
+  },
+  circuloFlecha: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colores.blanco,
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
 

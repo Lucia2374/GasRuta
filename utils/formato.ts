@@ -33,3 +33,12 @@ export const diasDesde = (fecha: number): number => {
   const diferencia = Date.now() - fecha;
   return Math.floor(diferencia / unDiaEnMs);
 };
+
+// Quita la hora de una fecha, dejando solo el dia (medianoche). Se usa en
+// los selectores de "dia anterior / dia siguiente" para comparar fechas
+// sin que la hora actual afecte la comparacion, y para no permitir elegir
+// un dia futuro.
+export const inicioDelDia = (fecha: number): number => {
+  const dia = new Date(fecha);
+  return new Date(dia.getFullYear(), dia.getMonth(), dia.getDate()).getTime();
+};

@@ -5,6 +5,10 @@ import { SQLiteProvider } from "expo-sqlite";
 
 // Layout principal de la app.
 // Abre la base de datos local una sola vez y la comparte con todas las pantallas.
+// RNF-04: SQLiteProvider abre el archivo "gasruta.db" en el celular (nunca
+// en memoria) y corre inicializarBD, que crea las tablas solo la primera
+// vez y nunca las borra, asi los datos sobreviven a cerrar la app o
+// reiniciar el celular.
 const LayoutPrincipal = () => {
   return (
     <SQLiteProvider databaseName="gasruta.db" onInit={inicializarBD}>
@@ -13,6 +17,7 @@ const LayoutPrincipal = () => {
           headerStyle: { backgroundColor: colores.primarioOscuro },
           headerTintColor: colores.blanco,
           headerTitleStyle: { fontWeight: "bold", fontSize: 20 },
+          headerBackTitle: "Atrás",
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colores.fondo },
         }}

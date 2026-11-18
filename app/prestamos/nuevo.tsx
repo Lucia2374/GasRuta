@@ -53,9 +53,12 @@ const NuevoPrestamo = () => {
       );
       router.back();
     } catch (error) {
-      setMensajeError(
-        error instanceof Error ? error.message : "No se pudo registrar el préstamo."
-      );
+      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
+      // la app se cierre.
+      const mensaje =
+        error instanceof Error ? error.message : "No se pudo registrar el préstamo.";
+      setMensajeError(mensaje);
+      avisar("No se pudo registrar el préstamo", mensaje);
     } finally {
       setGuardando(false);
     }

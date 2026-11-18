@@ -4,6 +4,7 @@ import Chip from "@/components/chip";
 import Tarjeta from "@/components/tarjeta";
 import { colores } from "@/constants/colores";
 import { TIPOS_CLIENTE, type DatosCliente } from "@/database/clientes";
+import { avisar } from "@/utils/alerta";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -56,9 +57,12 @@ const FormularioCliente = ({
         idTipoCliente,
       });
     } catch (error) {
-      setMensajeError(
-        error instanceof Error ? error.message : "No se pudo guardar el cliente."
-      );
+      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
+      // la app se cierre ni se pierda lo que ya estaba guardado.
+      const mensaje =
+        error instanceof Error ? error.message : "No se pudo guardar el cliente.";
+      setMensajeError(mensaje);
+      avisar("No se pudo guardar", mensaje);
     } finally {
       setGuardando(false);
     }

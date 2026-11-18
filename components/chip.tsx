@@ -25,21 +25,21 @@ const Chip = ({ texto, seleccionado, onPress }: Props) => {
 const style = StyleSheet.create({
   chip: {
     minHeight: 44,
-    borderRadius: 22,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: colores.primario,
-    backgroundColor: colores.primarioClaro,
+    borderColor: colores.borde,
+    backgroundColor: colores.superficie,
     paddingHorizontal: 16,
     justifyContent: "center",
     alignItems: "center",
   },
   chipSeleccionado: {
-    backgroundColor: colores.primario,
-    borderColor: colores.primario,
+    backgroundColor: colores.acento,
+    borderColor: colores.acento,
   },
   texto: {
     fontSize: 15,
-    color: colores.primarioOscuro,
+    color: colores.textoSuave,
     fontWeight: "600",
   },
   textoSeleccionado: {

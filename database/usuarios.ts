@@ -6,6 +6,9 @@ import type { SQLiteDatabase } from "expo-sqlite";
 // resto de las tablas, asi no se declara dos veces la misma forma de datos.
 export type { Usuario };
 
+// RNF-04: las cuentas quedan guardadas en SQLite (tabla usuario), por eso
+// la sesion sigue siendo valida despues de cerrar y reabrir la app.
+
 // Numero maximo de cuentas que puede tener la app: una titular y una asistente.
 const MAXIMO_USUARIOS = 2;
 
@@ -40,8 +43,8 @@ export const crearUsuario = async (
   if (nombre.length === 0 || nombreUsuario.length === 0) {
     throw new Error("El nombre y el usuario son obligatorios.");
   }
-  if (contrasena.length < 6) {
-    throw new Error("La contraseña debe tener al menos 6 caracteres.");
+  if (contrasena.length < 3) {
+    throw new Error("La contraseña debe tener al menos 3 caracteres.");
   }
 
   const totalActual = await contarUsuarios(db);
