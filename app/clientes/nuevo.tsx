@@ -7,10 +7,10 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { ScrollView, StyleSheet } from "react-native";
 
-// Pantalla para registrar un cliente nuevo (HU-04).
+// Pantalla para registrar un cliente nuevo 
 const NuevoCliente = () => {
   const db = useSQLiteContext();
-  useSesion(); // protege la pantalla: si no hay sesion, manda al login.
+  useSesion(); 
 
   const guardar = async (datos: DatosCliente) => {
     const clienteGuardado = await registrarCliente(db, datos);

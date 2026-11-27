@@ -7,8 +7,6 @@ type Props = {
   onPress: () => void;
 };
 
-// Boton con forma de pildora. Se usa para elegir opciones como el tipo de
-// cliente o un filtro de la lista.
 const Chip = ({ texto, seleccionado, onPress }: Props) => {
   return (
     <Pressable

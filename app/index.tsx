@@ -24,14 +24,8 @@ import {
   type KeyboardTypeOptions,
 } from "react-native";
 
-// Estados posibles de esta pantalla: mientras se revisa si ya hay sesion o
-// cuentas creadas, al crear la primera cuenta (titular) y al iniciar sesion.
-type Modo = "cargando" | "crear_titular" | "iniciar_sesion";
 
-// Fondo a pantalla completa de esta pantalla. Hasta que exista la foto
-// assets/images/fondo-login.jpg, se usa un degradado azul profundo en su
-// lugar; el dia que la foto este lista, este degradado se puede cambiar por
-// un ImageBackground con la misma capa oscura encima.
+type Modo = "cargando" | "crear_titular" | "iniciar_sesion";
 const FondoLogin = ({ children }: { children: ReactNode }) => (
   <LinearGradient
     colors={[colores.primarioSuave, colores.primario, colores.primarioOscuro]}
@@ -55,9 +49,6 @@ type PropsCampoVidrio = {
   marcarError?: boolean;
 };
 
-// Campo de texto "de vidrio" propio de esta pantalla: fondo transparente,
-// borde blanco suave y un icono de linea a la derecha. No es el componente
-// compartido Campo (ese se queda igual para no afectar otras pantallas).
 const CampoVidrio = ({
   valor,
   onCambiar,
@@ -83,8 +74,6 @@ const CampoVidrio = ({
   </View>
 );
 
-// Boton principal de esta pantalla: degradado naranja, esquinas de 16 y un
-// indicador de carga en vez de texto mientras se procesa.
 const BotonVidrio = ({
   texto,
   onPress,
@@ -123,9 +112,6 @@ const MensajeError = ({ texto }: { texto: string }) => (
   </View>
 );
 
-// Un panel de inicio de sesion para un rol especifico (titular o asistente),
-// con sus propios campos de usuario/contraseña, para que cada persona use
-// siempre la misma tarjeta y no se confunda con la del otro rol.
 type PropsPanelLogin = {
   etiqueta: string;
   icono: ComponentProps<typeof Ionicons>["name"];
@@ -184,8 +170,7 @@ const PanelLogin = ({
   </View>
 );
 
-// Pantalla de entrada de la app. Es la unica pantalla sin proteger por sesion,
-// porque es ella la que crea o revisa la sesion.
+// Pantalla de entrada de la app
 const Index = () => {
   const db = useSQLiteContext();
   const [modo, setModo] = useState<Modo>("cargando");
@@ -272,8 +257,7 @@ const Index = () => {
 
       router.replace("/inicio");
     } catch (error) {
-      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
-      // la app se cierre.
+     
       const mensaje =
         error instanceof Error ? error.message : "No se pudo crear la cuenta.";
       setErrorTitular(mensaje);
@@ -283,11 +267,6 @@ const Index = () => {
     }
   };
 
-  // Un solo manejador para los dos paneles de login: cada panel pasa su
-  // rol esperado, sus propios campos y sus propios setters de error/carga.
-  // Si las credenciales son correctas pero son de la otra cuenta (por
-  // ejemplo, se escribe al asistente en el panel del titular), se avisa en
-  // vez de dejar entrar con el rol equivocado.
   const manejarIniciarSesion = async (
     rolEsperado: Rol,
     usuario: string,

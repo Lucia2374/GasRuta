@@ -14,8 +14,7 @@ type Props = {
   onGuardar: (datos: DatosCliente) => Promise<void>;
 };
 
-// Formulario que se reutiliza tanto para registrar un cliente nuevo como
-// para editar uno ya existente. Los campos vacios se marcan en rojo.
+// Formulario que se reutiliza tanto para registrar un cliente nuevo como para editar uno ya existente
 const FormularioCliente = ({
   valoresIniciales,
   textoBoton = "Guardar cliente",
@@ -57,8 +56,6 @@ const FormularioCliente = ({
         idTipoCliente,
       });
     } catch (error) {
-      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
-      // la app se cierre ni se pierda lo que ya estaba guardado.
       const mensaje =
         error instanceof Error ? error.message : "No se pudo guardar el cliente.";
       setMensajeError(mensaje);

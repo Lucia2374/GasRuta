@@ -15,9 +15,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-// Pantalla para editar un cliente ya existente (HU-06), con la opcion de
-// eliminarlo. El id del cliente llega como parametro de la ruta dinamica
-// [cliente_id].
+// Pantalla para editar un cliente ya existente
 const EditarCliente = () => {
   const { cliente_id } = useLocalSearchParams<{ cliente_id: string }>();
   const db = useSQLiteContext();
@@ -61,8 +59,6 @@ const EditarCliente = () => {
           avisar("Cliente eliminado", `${cliente.nombre} fue eliminado.`);
           router.back();
         } catch (error) {
-          // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin
-          // que la app se cierre ni se pierda el cliente que se iba a borrar.
           const mensaje =
             error instanceof Error ? error.message : "No se pudo eliminar el cliente.";
           setErrorEliminar(mensaje);

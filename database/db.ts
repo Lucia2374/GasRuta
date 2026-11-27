@@ -1,10 +1,8 @@
 import { calcularHash } from "@/utils/seguridad";
 import type { SQLiteDatabase } from "expo-sqlite";
 
-// Version actual del esquema. Si se sube este numero se agrega una migracion nueva.
-const VERSION_BD = 2;
 
-// Tipos de las filas que devuelven las consultas.
+const VERSION_BD = 2;
 export type Rol = "TITULAR" | "ASISTENTE";
 
 export type Usuario = {
@@ -68,21 +66,13 @@ export type Prestamo = {
   sincronizado: number;
 };
 
-// RNF-04 (persistencia de datos): crea la base de datos local la primera
-// vez que se abre la app. El archivo "gasruta.db" lo abre SQLiteProvider en
-// app/_layout.tsx, nunca se crea en memoria. Todo queda guardado en el
-// celular, por eso la app funciona sin internet.
 export const inicializarBD = async (db: SQLiteDatabase) => {
-  // Las llaves foraneas se activan en cada conexion, SQLite no las recuerda.
   await db.execAsync("PRAGMA foreign_keys = ON;");
-
-  // user_version nos dice si las tablas ya fueron creadas antes.
   const fila = await db.getFirstAsync<{ user_version: number }>(
     "PRAGMA user_version"
   );
   const versionActual = fila?.user_version ?? 0;
 
-  // Si ya esta al dia no se vuelve a crear nada.
   if (versionActual >= VERSION_BD) {
     return;
   }
@@ -170,16 +160,6 @@ export const inicializarBD = async (db: SQLiteDatabase) => {
     `);
   }
 
-  // RNF-04: las migraciones de los siguientes sprints van aqui, siempre con
-  // ALTER TABLE ... ADD COLUMN para agregar columnas nuevas. Nunca se hace
-  // DROP TABLE ni se recrean las tablas, para no perder los datos ya
-  // guardados en el celular.
-  // if (versionActual === 1) { await db.execAsync("ALTER TABLE ... ADD COLUMN ..."); }
-
-  // Version 2: cuentas precargadas para la presentacion. Solo se crean si
-  // la tabla usuario esta vacia (nunca se tocan cuentas que ya existan), asi
-  // sirve tanto para una instalacion nueva como para una que ya tenia datos
-  // de un sprint anterior pero todavia sin usuarios creados.
   if (versionActual < 2) {
     const fila = await db.getFirstAsync<{ total: number }>(
       "SELECT COUNT(*) as total FROM usuario"

@@ -7,10 +7,6 @@ type Props = {
   children: ReactNode;
   estilo?: ViewStyle;
 };
-
-// Tarjeta de vidrio esmerilado (igual que la del login): BlurView con tinte
-// oscuro, esquinas muy redondeadas y borde blanco translucido. Se usa para
-// totales, listas y formularios.
 const Tarjeta = ({ children, estilo }: Props) => {
   return (
     <View style={style.contenedor}>

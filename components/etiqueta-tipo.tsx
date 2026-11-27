@@ -6,8 +6,6 @@ type Props = {
   idTipoCliente: number;
 };
 
-// Etiqueta de color que muestra si un cliente es Hogar veredal (1) o
-// Establecimiento comercial (2).
 const EtiquetaTipo = ({ idTipoCliente }: Props) => {
   const esHogar = idTipoCliente === 1;
   const colorTexto = esHogar ? colores.hogarTexto : colores.negocioTexto;

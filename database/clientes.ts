@@ -1,13 +1,9 @@
 import type { Cliente } from "@/database/db";
 import type { SQLiteDatabase } from "expo-sqlite";
 
-// RNF-04: cada funcion de este archivo escribe o lee directo del archivo
-// SQLite del celular (gasruta.db), nada queda solo en memoria.
-
-// Reexportamos el type Cliente que ya vive en database/db.ts.
 export type { Cliente };
 
-// Los dos unicos tipos de cliente que existen en la app.
+
 export const TIPOS_CLIENTE = [
   { id_tipo_cliente: 1, nombre: "Hogar veredal" },
   { id_tipo_cliente: 2, nombre: "Establecimiento comercial" },
@@ -19,7 +15,6 @@ export type DatosCliente = {
   idTipoCliente: number | null;
 };
 
-// Revisa que el formulario este completo, usado antes de guardar o editar.
 const validarDatos = (datos: DatosCliente) => {
   if (datos.nombre.trim().length === 0) {
     throw new Error("El nombre del cliente es obligatorio.");
@@ -33,7 +28,6 @@ const validarDatos = (datos: DatosCliente) => {
 };
 
 // Lista los clientes guardados. Se puede filtrar por texto (nombre o vereda)
-// y por tipo de cliente, para la busqueda y los chips de la pantalla de lista.
 export const listarClientes = async (
   db: SQLiteDatabase,
   opciones?: { texto?: string; idTipoCliente?: number; limite?: number }
@@ -65,7 +59,7 @@ export const listarClientes = async (
   );
 };
 
-// Trae un solo cliente por su id, usado en la pantalla de editar.
+
 export const obtenerCliente = async (
   db: SQLiteDatabase,
   idCliente: number
@@ -75,7 +69,7 @@ export const obtenerCliente = async (
     [idCliente]
   );
 
-// Guarda un cliente nuevo. El nombre no se puede repetir (sin importar mayusculas).
+// Guarda un cliente nuevo
 export const registrarCliente = async (
   db: SQLiteDatabase,
   datos: DatosCliente
@@ -110,8 +104,7 @@ export const registrarCliente = async (
   };
 };
 
-// Actualiza un cliente ya existente. Tambien revisa que el nombre no quede
-// repetido con otro cliente distinto al que se esta editando.
+// Actualiza un cliente ya existente
 export const editarCliente = async (
   db: SQLiteDatabase,
   idCliente: number,
@@ -139,9 +132,7 @@ export const editarCliente = async (
   );
 };
 
-// Elimina un cliente. Si ya tiene ventas o prestamos registrados no se
-// borra (se perderia ese historial), se avisa con un mensaje claro en vez
-// de dejar que la base de datos rechace el borrado por las llaves foraneas.
+// Elimina un cliente
 export const eliminarCliente = async (
   db: SQLiteDatabase,
   idCliente: number

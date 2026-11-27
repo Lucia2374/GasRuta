@@ -1,15 +1,7 @@
 import type { Rol, Usuario } from "@/database/db";
 import { calcularHash } from "@/utils/seguridad";
 import type { SQLiteDatabase } from "expo-sqlite";
-
-// Reexportamos el type Usuario que vive en database/db.ts junto con el
-// resto de las tablas, asi no se declara dos veces la misma forma de datos.
 export type { Usuario };
-
-// RNF-04: las cuentas quedan guardadas en SQLite (tabla usuario), por eso
-// la sesion sigue siendo valida despues de cerrar y reabrir la app.
-
-// Numero maximo de cuentas que puede tener la app: una titular y una asistente.
 const MAXIMO_USUARIOS = 2;
 
 // Cuenta cuantas cuentas existen hasta el momento.
@@ -20,7 +12,7 @@ export const contarUsuarios = async (db: SQLiteDatabase): Promise<number> => {
   return fila?.total ?? 0;
 };
 
-// Lista las cuentas registradas, de la mas antigua a la mas nueva.
+// Lista las cuentas registradas
 export const listarUsuarios = async (db: SQLiteDatabase): Promise<Usuario[]> =>
   await db.getAllAsync<Usuario>("SELECT * FROM usuario ORDER BY id_usuario");
 
@@ -30,8 +22,7 @@ export type DatosNuevoUsuario = {
   contrasena: string;
 };
 
-// Crea una cuenta nueva. La primera que se crea queda como TITULAR y la
-// segunda como ASISTENTE; despues de eso no se permiten mas cuentas.
+// Crea una cuenta nueva
 export const crearUsuario = async (
   db: SQLiteDatabase,
   datos: DatosNuevoUsuario
@@ -80,8 +71,7 @@ export const crearUsuario = async (
   };
 };
 
-// Revisa el usuario y la contraseña contra lo guardado en la base de datos.
-// Si coinciden devuelve la cuenta, si no devuelve null.
+
 export const validarCredenciales = async (
   db: SQLiteDatabase,
   nombreUsuario: string,

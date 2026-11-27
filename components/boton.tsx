@@ -8,12 +8,6 @@ type Props = {
   variante?: "primario" | "secundario" | "peligro";
   deshabilitado?: boolean;
 };
-
-// Boton grande en forma de pildora, facil de tocar para usuarios con poca
-// experiencia con el celular. El primario lleva una flecha en un circulo
-// blanco a la derecha. La variante secundaria se usa para acciones menos
-// importantes, y la de peligro para acciones que no se pueden deshacer
-// (como eliminar un cliente).
 const Boton = ({ texto, onPress, variante = "primario", deshabilitado = false }: Props) => {
   const esSecundario = variante === "secundario";
   const esPeligro = variante === "peligro";

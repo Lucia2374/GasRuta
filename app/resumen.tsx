@@ -15,9 +15,7 @@ const UN_DIA_EN_MS = 24 * 60 * 60 * 1000;
 type Totales = { total: number; cantidad: number; totalDescuentos: number };
 type CilindroPeso = { descripcion: string; cantidad: number };
 
-// Resumen del dia: cuanto se vendio, cuantos cilindros de cada peso y
-// cuantos prestamos siguen pendientes (HU-14). Se puede ver el resumen de
-// hoy o navegar a dias anteriores (nunca a dias futuros).
+// Resumen del dia
 const Resumen = () => {
   const db = useSQLiteContext();
   useSesion();
@@ -36,9 +34,7 @@ const Resumen = () => {
   const puedeAvanzarDia = inicioDelDia(fechaSeleccionada) < inicioDelDia(Date.now());
 
   const cargarResumen = useCallback(async () => {
-    // Los prestamos pendientes no son de un dia en particular (son los que
-    // siguen sin devolverse hasta hoy), por eso no dependen de la fecha
-    // elegida; las ventas y los cilindros si se recalculan por ese dia.
+    // Los prestamos pendientes
     const [totalesDia, cilindrosDia, prestamosActivos] = await Promise.all([
       totalesDelDia(db, fechaSeleccionada),
       cilindrosPorPeso(db, fechaSeleccionada),
@@ -51,12 +47,11 @@ const Resumen = () => {
     setCargando(false);
   }, [db, fechaSeleccionada]);
 
-  // Se recarga cada vez que cambia el dia elegido.
   useEffect(() => {
     cargarResumen();
   }, [cargarResumen]);
 
-  // Y tambien cada vez que se vuelve a esta pantalla.
+  
   useFocusEffect(
     useCallback(() => {
       cargarResumen();

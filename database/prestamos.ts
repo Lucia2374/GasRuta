@@ -2,13 +2,10 @@ import type { EstadoPrestamo } from "@/database/db";
 import { limitesDelDia } from "@/database/ventas";
 import type { SQLiteDatabase } from "expo-sqlite";
 
-// RNF-04: los prestamos quedan guardados en SQLite (tabla prestamo), con
-// su estado ACTIVO/CERRADO, asi se conservan aunque se cierre la app.
+// su estado ACTIVO/CERRADO, asi se conservan aunque se cierre la app
 
 export type { EstadoPrestamo };
 
-// Un prestamo activo, con el nombre del cliente y la descripcion del
-// cilindro ya traidos por un JOIN (para no tener que consultar aparte).
 export type PrestamoActivo = {
   id_prestamo: number;
   nombre_cliente: string;
@@ -17,8 +14,6 @@ export type PrestamoActivo = {
   fecha_prestamo: number;
 };
 
-// Un prestamo (activo o cerrado) de un dia especifico, con su estado y,
-// si ya se devolvio, la fecha de devolucion.
 export type PrestamoDelDia = PrestamoActivo & {
   estado: EstadoPrestamo;
   fecha_devolucion: number | null;
@@ -44,8 +39,7 @@ export const registrarPrestamo = async (
   return resultado.lastInsertRowId;
 };
 
-// Lista los prestamos que todavia no se han devuelto, del mas antiguo al
-// mas reciente (para atender primero a quien lleva mas tiempo esperando).
+// Lista los prestamos que todavia no se han devuelto
 export const listarPrestamosActivos = async (
   db: SQLiteDatabase
 ): Promise<PrestamoActivo[]> =>
@@ -59,10 +53,7 @@ export const listarPrestamosActivos = async (
      ORDER BY pr.fecha_prestamo ASC`
   );
 
-// Lista los prestamos registrados en un dia especifico (activos y
-// cerrados), del mas antiguo al mas reciente. Usa los mismos limites de
-// inicio/fin del dia que database/ventas.ts, para filtrar por fecha igual
-// en toda la app.
+// Lista los prestamos registrados en un dia especifico (activos y cerrados)
 export const listarPrestamosPorFecha = async (
   db: SQLiteDatabase,
   fecha: number

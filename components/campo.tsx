@@ -13,10 +13,6 @@ type Props = {
   prefijo?: string;
 };
 
-// Campo de formulario reutilizable: una etiqueta arriba y un TextInput con
-// fondo blanco abajo. Cuando marcarError es true el borde se pone rojo.
-// El prefijo (por ejemplo "$") se muestra fijo a la izquierda del texto,
-// para los campos cuyo valor es un monto en pesos.
 const Campo = ({
   etiqueta,
   valor,

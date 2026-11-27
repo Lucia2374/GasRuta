@@ -15,7 +15,6 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 // Registrar un prestamo de cilindro que no viene de una venta
-// (por ejemplo, cambiar un cilindro vacio por uno lleno).
 const NuevoPrestamo = () => {
   const db = useSQLiteContext();
   const { sesion } = useSesion();
@@ -53,8 +52,7 @@ const NuevoPrestamo = () => {
       );
       router.back();
     } catch (error) {
-      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
-      // la app se cierre.
+      
       const mensaje =
         error instanceof Error ? error.message : "No se pudo registrar el préstamo.";
       setMensajeError(mensaje);

@@ -10,9 +10,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-// Pantalla de confirmacion que aparece justo despues de registrar una venta.
-// Se llega aqui con router.replace, asi que "Volver al inicio" puede usar
-// router.back() sin pasar otra vez por esta pantalla.
+// Pantalla de confirmacion que aparece justo despues de registrar una venta
 const DetalleVenta = () => {
   const { venta_id, conPrestamo } = useLocalSearchParams<{
     venta_id: string;

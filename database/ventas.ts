@@ -1,12 +1,5 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-// RNF-04: las ventas quedan guardadas en SQLite (tabla venta) con await
-// antes de navegar a la pantalla de confirmacion, para no perder el
-// registro aunque la app se cierre justo despues.
-
-// Detalle de una venta ya guardada, con el nombre del cliente y la
-// descripcion del cilindro (vienen de un JOIN, por eso no es igual a la
-// tabla venta de database/db.ts).
 export type VentaDetalle = {
   id_venta: number;
   precio_aplicado: number;
@@ -26,8 +19,7 @@ export type DatosVenta = {
   descuento: number;
 };
 
-// Calcula el total de la venta. Un descuento de 0 significa "sin descuento".
-// Si se usa un descuento, debe ser mayor que 0 y menor que el precio.
+// Calcula el total de la venta
 export const calcularTotal = (precio: number, descuento: number): number => {
   if (descuento === 0) {
     return precio;
@@ -38,8 +30,6 @@ export const calcularTotal = (precio: number, descuento: number): number => {
   return precio - descuento;
 };
 
-// Devuelve el inicio (00:00:00) y el fin (23:59:59) del dia de una fecha.
-// Se exporta porque database/prestamos.ts tambien la usa (filtro por fecha).
 export const limitesDelDia = (fecha: number) => {
   const dia = new Date(fecha);
   const inicio = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), 0, 0, 0, 0).getTime();
@@ -47,8 +37,7 @@ export const limitesDelDia = (fecha: number) => {
   return { inicio, fin };
 };
 
-// Guarda una venta nueva. El total se calcula aqui mismo con calcularTotal,
-// asi que si el descuento no es valido la venta no se llega a guardar.
+// Guarda una venta nueva
 export const registrarVenta = async (
   db: SQLiteDatabase,
   datos: DatosVenta
@@ -73,8 +62,7 @@ export const registrarVenta = async (
   return resultado.lastInsertRowId;
 };
 
-// Trae el detalle completo de una venta (con nombre del cliente y
-// descripcion del cilindro), usado en la pantalla de confirmacion.
+// Trae el detalle completo de una venta
 export const obtenerVenta = async (
   db: SQLiteDatabase,
   idVenta: number
@@ -90,8 +78,7 @@ export const obtenerVenta = async (
     [idVenta]
   );
 
-// Suma las ventas de un dia completo (para la tarjeta "Ventas de hoy" y
-// el resumen diario).
+// Suma las ventas de un dia completo 
 export const totalesDelDia = async (
   db: SQLiteDatabase,
   fecha: number
@@ -114,8 +101,7 @@ export const totalesDelDia = async (
   return fila ?? { total: 0, cantidad: 0, totalDescuentos: 0 };
 };
 
-// Cuenta las ventas del dia agrupadas por peso de cilindro. Usa LEFT JOIN
-// para que tambien salgan los pesos que no tuvieron ninguna venta hoy.
+// Cuenta las ventas del dia agrupadas por peso de cilindro
 export const cilindrosPorPeso = async (
   db: SQLiteDatabase,
   fecha: number

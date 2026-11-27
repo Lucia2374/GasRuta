@@ -2,16 +2,15 @@ import Boton from "@/components/boton";
 import Campo from "@/components/campo";
 import Tarjeta from "@/components/tarjeta";
 import { colores } from "@/constants/colores";
-import { useSesion } from "@/hooks/use-sesion";
 import { crearUsuario, listarUsuarios, type Usuario } from "@/database/usuarios";
+import { useSesion } from "@/hooks/use-sesion";
 import { avisar } from "@/utils/alerta";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
-// Pantalla solo para el titular: ve las cuentas que existen y puede crear
-// la cuenta del asistente (solo se permiten 2 cuentas en total).
+// Pantalla solo para el titular
 const Usuarios = () => {
   const db = useSQLiteContext();
   const { sesion, cargando } = useSesion();
@@ -35,8 +34,6 @@ const Usuarios = () => {
     setUsuarios(lista);
   }, [db]);
 
-  // RNF-04: la lista de cuentas se recarga desde SQLite cada vez que se
-  // vuelve a esta pantalla, nunca se queda solo en useState.
   useFocusEffect(
     useCallback(() => {
       cargarUsuarios();
@@ -44,8 +41,6 @@ const Usuarios = () => {
   );
 
   useEffect(() => {
-    // Si un asistente llega a esta pantalla (por ejemplo escribiendo la ruta
-    // a mano), se le devuelve al inicio: esto es solo para el titular.
     if (!cargando && sesion && sesion.rol !== "TITULAR") {
       router.replace("/inicio");
     }
@@ -83,8 +78,6 @@ const Usuarios = () => {
       setConfirmarContrasena("");
       await cargarUsuarios();
     } catch (error) {
-      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
-      // la app se cierre ni se pierdan las cuentas ya creadas.
       const mensaje =
         error instanceof Error ? error.message : "No se pudo crear la cuenta.";
       setMensajeError(mensaje);

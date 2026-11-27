@@ -7,8 +7,7 @@ type Props = {
   children: ReactNode;
 };
 
-// Fondo "hero" con el mismo degradado azul profundo que la pantalla de
-// login, para mantener una sola apariencia en toda la app.
+
 const FondoDegradado = ({ children }: Props) => {
   return (
     <LinearGradient

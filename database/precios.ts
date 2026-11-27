@@ -1,23 +1,16 @@
 import type { PesoCilindro, Precio } from "@/database/db";
 import type { SQLiteDatabase } from "expo-sqlite";
-
-// RNF-04: los precios quedan guardados en SQLite (tabla precio), por eso
-// siguen disponibles aunque se cierre la app o se apague el celular.
-
-// Peso es el mismo peso_cilindro que ya existe en database/db.ts.
 export type Peso = PesoCilindro;
 export type { Precio };
 
-// Lista los 4 pesos de cilindro que trae la app (20, 30, 40 y 100 lb).
+// Lista los 4 pesos de cilindro que trae la app (20, 30, 40 y 100 lb)
 export const listarPesos = async (db: SQLiteDatabase): Promise<Peso[]> =>
   await db.getAllAsync<Peso>("SELECT * FROM peso_cilindro ORDER BY id_peso");
 
-// Lista todos los precios guardados, sin importar el peso o el tipo de cliente.
+// Lista todos los precios guardados
 export const listarPrecios = async (db: SQLiteDatabase): Promise<Precio[]> =>
   await db.getAllAsync<Precio>("SELECT * FROM precio");
 
-// Busca el precio de un peso para un tipo de cliente. Si no se ha
-// configurado todavia, devuelve null.
 export const consultarPrecio = async (
   db: SQLiteDatabase,
   idPeso: number,
@@ -30,8 +23,7 @@ export const consultarPrecio = async (
   return fila ? fila.valor : null;
 };
 
-// Guarda o actualiza el precio de un peso para un tipo de cliente.
-// Si ya existia esa combinacion, se reemplaza su valor (ON CONFLICT).
+// Guarda o actualiza el precio de un peso para un tipo de cliente
 export const guardarPrecio = async (
   db: SQLiteDatabase,
   idPeso: number,

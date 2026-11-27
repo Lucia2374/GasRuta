@@ -11,9 +11,7 @@ type Props = {
   onSeleccionar: (cliente: Cliente | null) => void;
 };
 
-// Buscador de clientes: escribes y se muestran hasta 6 resultados.
-// Al tocar uno queda seleccionado; tocando la tarjeta seleccionada se
-// puede volver a buscar y cambiar de cliente.
+// Buscador de clientes
 const SelectorCliente = ({ onSeleccionar }: Props) => {
   const db = useSQLiteContext();
   const [texto, setTexto] = useState("");

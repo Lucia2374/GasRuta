@@ -12,11 +12,10 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-// Clave para guardar en el estado el precio de un peso para un tipo de cliente.
+
 const clavePrecio = (idPeso: number, idTipoCliente: number) => `${idPeso}-${idTipoCliente}`;
 
-// Pantalla de precios (HU-07 y HU-08). El titular puede editarlos, el
-// asistente solo los puede consultar.
+// Pantalla de precios 
 const Precios = () => {
   const db = useSQLiteContext();
   const { sesion, cargando: cargandoSesion } = useSesion();
@@ -44,8 +43,6 @@ const Precios = () => {
     setCargandoDatos(false);
   }, [db]);
 
-  // RNF-04: se recarga desde SQLite cada vez que se vuelve a esta pantalla,
-  // asi los precios nunca quedan desactualizados solo en memoria (useState).
   useFocusEffect(
     useCallback(() => {
       cargarPrecios();
@@ -97,8 +94,7 @@ const Precios = () => {
       avisar("Precios guardados", "Los precios quedaron actualizados.");
       await cargarPrecios();
     } catch (error) {
-      // RNF-04: si falla la escritura en SQLite se avisa con Alert y no se
-      // pierde lo que ya estaba guardado (los precios anteriores siguen ahi).
+      
       const mensajeError =
         error instanceof Error ? error.message : "No se pudieron guardar los precios.";
       setMensaje(mensajeError);

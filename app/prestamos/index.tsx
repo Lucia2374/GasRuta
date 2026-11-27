@@ -23,12 +23,10 @@ const UN_DIA_EN_MS = 24 * 60 * 60 * 1000;
 
 type Vista = "hoy" | "otra" | "todos";
 
-// Fila de prestamo que se muestra en la lista: siempre trae el estado,
-// aunque "Todos los activos" solo traiga activos (estado fijo).
+// Fila de prestamo que se muestra en la lista
 type PrestamoFila = PrestamoActivo & { estado: EstadoPrestamo };
 
-// Lista de cilindros prestados (HU-12 y HU-13), con filtro por fecha y
-// buscador por cliente o vereda.
+// Lista de cilindros prestados, buscador por cliente o vereda.
 const ListaPrestamos = () => {
   const db = useSQLiteContext();
   useSesion();
@@ -52,13 +50,12 @@ const ListaPrestamos = () => {
     setPrestamos(lista);
   }, [db, vista, fechaSeleccionada]);
 
-  // Se recarga cada vez que cambia la vista elegida o la fecha.
+  //cambio de fecha
   useEffect(() => {
     cargarPrestamos();
   }, [cargarPrestamos]);
 
-  // Y tambien cada vez que se vuelve a esta pantalla (por ejemplo, al
-  // volver de registrar un prestamo nuevo).
+  
   useFocusEffect(
     useCallback(() => {
       cargarPrestamos();
@@ -83,8 +80,7 @@ const ListaPrestamos = () => {
       `¿Seguro que ${nombreCliente} ya devolvió el cilindro?`,
       "Sí, cerrar préstamo",
       async () => {
-        // RNF-04: la escritura en SQLite va en try/catch; si falla se avisa
-        // con Alert y el préstamo se queda como estaba (no se pierde nada).
+        
         try {
           await cerrarPrestamo(db, idPrestamo);
           await cargarPrestamos();

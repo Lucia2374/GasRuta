@@ -24,8 +24,7 @@ const PASOS: { numero: Paso; texto: string }[] = [
   { numero: 3, texto: "Confirmar" },
 ];
 
-// Registrar una venta en 3 pasos: elegir cliente, elegir cilindro y
-// confirmar (con descuento y prestamo opcionales).
+// Registrar una venta 
 const NuevaVenta = () => {
   const db = useSQLiteContext();
   const { sesion } = useSesion();
@@ -53,8 +52,7 @@ const NuevaVenta = () => {
     listarPesos(db).then(setPesos);
   }, [db]);
 
-  // El precio se busca solo cuando ya hay cliente y cilindro elegidos,
-  // segun el tipo de cliente (Hogar o Negocio).
+  // El precio se busca solo cuando ya hay cliente y cilindro elegidos
   useEffect(() => {
     if (!cliente || idPeso === null) {
       setPrecio(null);
@@ -73,8 +71,7 @@ const NuevaVenta = () => {
 
   const pesoElegido = pesos.find((p) => p.id_peso === idPeso) ?? null;
 
-  // Si el descuento escrito todavia no es valido (vacio, 0 o mayor/igual al
-  // precio), la vista previa muestra el precio sin descontar, nunca $ 0.
+  // Si el descuento escrito todavia no es valido 
   const descuentoVistaPrevia = conDescuento ? textoANumero(textoDescuento) : 0;
   const descuentoEsValido =
     precio !== null && descuentoVistaPrevia > 0 && descuentoVistaPrevia < precio;
@@ -121,9 +118,6 @@ const NuevaVenta = () => {
         params: { venta_id: String(idVenta), conPrestamo: conPrestamo ? "1" : "0" },
       });
     } catch (error) {
-      // RNF-04: si falla la escritura en SQLite se avisa con Alert, sin que
-      // la app se cierre. Si la venta ya se habia guardado y solo fallo el
-      // prestamo, la venta sigue guardada (no se pierde lo ya escrito).
       const mensaje =
         error instanceof Error ? error.message : "No se pudo registrar la venta.";
       setErrorConfirmar(mensaje);

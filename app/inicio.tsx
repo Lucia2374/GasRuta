@@ -8,9 +8,9 @@ import { useSesion } from "@/hooks/use-sesion";
 import { formatoPesos } from "@/utils/formato";
 import { cerrarSesion } from "@/utils/sesion";
 import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import type { ComponentProps } from "react";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -20,8 +20,7 @@ type Accceso = {
   onPress: () => void;
 };
 
-// Pantalla principal despues de iniciar sesion. Desde aqui se entra a los
-// demas modulos de la app.
+// Pantalla principal despues de iniciar sesion
 const Inicio = () => {
   const db = useSQLiteContext();
   const { sesion, cargando } = useSesion();
@@ -40,8 +39,6 @@ const Inicio = () => {
     setPrestamosActivos(prestamos.length);
   }, [db]);
 
-  // Se recarga cada vez que se vuelve al inicio (por ejemplo, despues de
-  // registrar una venta o un prestamo).
   useFocusEffect(
     useCallback(() => {
       cargarResumenDelDia();

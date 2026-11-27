@@ -11,7 +11,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-na
 
 type Filtro = "todos" | "hogares" | "negocios";
 
-// Lista de clientes con buscador y filtro por tipo (HU-05).
+// Lista de clientes con buscador y filtro 
 const ListaClientes = () => {
   const db = useSQLiteContext();
   useSesion();
@@ -31,13 +31,12 @@ const ListaClientes = () => {
     setClientes(lista);
   }, [db, texto, filtro]);
 
-  // Se recarga cada vez que cambia la busqueda o el filtro.
+  
   useEffect(() => {
     cargarClientes();
   }, [cargarClientes]);
 
-  // Y tambien cada vez que se vuelve a esta pantalla despues de
-  // registrar o editar un cliente.
+  
   useFocusEffect(
     useCallback(() => {
       cargarClientes();
